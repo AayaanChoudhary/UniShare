@@ -86,6 +86,17 @@ const Auth = () => {
         formData.fullName?.trim() || (formData.email ? formData.email.split('@')[0] : 'Priya');
       localStorage.setItem('unishare_user_name', displayName);
       localStorage.setItem('unishare_user_email', formData.email);
+      localStorage.setItem(
+        'unishare_user_profile',
+        JSON.stringify({
+          fullName: displayName,
+          email: formData.email,
+          phone: formData.phone,
+          university: formData.university || 'SGT University',
+          department: formData.department,
+          studentId: formData.studentId,
+        })
+      );
       console.log(isLogin ? 'Logging in:' : 'Creating account:', formData);
       navigate('/home');
     } catch (err) {
