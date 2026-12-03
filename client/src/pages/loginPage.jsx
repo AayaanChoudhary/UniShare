@@ -71,8 +71,11 @@ const Login = () => {
     try {
       // const { data } = await api.post('/auth/login', { ...formData, role, remember });
       // login(data.user, data.token);
+      const displayName = formData.email ? formData.email.split('@')[0] : 'Priya';
+      localStorage.setItem('unishare_user_name', displayName);
+      localStorage.setItem('unishare_user_email', formData.email);
       console.log('Logging in:', { ...formData, role, remember });
-      navigate(role === 'admin' ? '/admin' : '/marketplace');
+      navigate(role === 'admin' ? '/admin' : '/home');
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please try again.');
     } finally {
