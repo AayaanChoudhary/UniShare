@@ -23,6 +23,8 @@ const ICONS = {
   bolt: (<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />),
   chevron: (<path d="m6 9 6 6 6-6" />),
   arrow: (<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>),
+  eye: (<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>),
+  eyeOff: (<><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.17 4.19" /><path d="M6.61 6.61A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></>),
 };
 
 const Icon = ({ name, className = 'w-[18px] h-[18px]' }) => (
@@ -60,8 +62,47 @@ const Field = ({ icon, children }) => (
   </div>
 );
 
+const Select = ({ name, icon, placeholder, options, value, onChange }) => (
+  <Field icon={icon}>
+    <select
+      name={name}
+      value={value}
+      onChange={onChange}
+      required
+      className={`${fieldBase} pr-10 appearance-none cursor-pointer ${
+        value ? 'text-[#1e293b]' : 'text-[#64748b]'
+      }`}
+    >
+      <option value="" disabled>{placeholder}</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+    <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-[#1e293b]">
+      <Icon name="chevron" className="w-4 h-4" />
+    </div>
+  </Field>
+);
+
+const Input = ({ name, icon, type = 'text', placeholder, required = true, value, onChange, autoComplete, minLength, maxLength, inputMode }) => (
+  <Field icon={icon}>
+    <input
+      type={type}
+      name={name}
+      value={value}
+      onChange={onChange}
+      required={required}
+      minLength={minLength}
+      maxLength={maxLength}
+      inputMode={inputMode}
+      placeholder={placeholder}
+      autoComplete={autoComplete}
+      className={fieldBase}
+    />
+  </Field>
+);
+
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
@@ -77,6 +118,28 @@ const Auth = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!isLogin) {
+      if (formData.fullName.trim().length < 2 || formData.fullName.trim().length > 50) {
+        setError('Full Name must be between 2 and 50 characters.');
+        return;
+      }
+      if (!/^\d{10}$/.test(formData.phone.trim())) {
+        setError('Phone Number must be exactly 10 digits.');
+        return;
+      }
+      if (formData.studentId.trim().length < 4 || formData.studentId.trim().length > 20) {
+        setError('Student ID must be between 4 and 20 characters.');
+        return;
+      }
+    }
+    if (!formData.email.trim() || formData.email.length > 80) {
+      setError('Email must be at most 80 characters.');
+      return;
+    }
+    if (formData.password.length < 6 || formData.password.length > 64) {
+      setError('Password must be between 6 and 64 characters.');
+      return;
+    }
     setLoading(true);
     try {
       // const endpoint = isLogin ? '/auth/login' : '/auth/register';
@@ -84,6 +147,7 @@ const Auth = () => {
       // login(data.user, data.token);
       const displayName =
         formData.fullName?.trim() || (formData.email ? formData.email.split('@')[0] : 'Priya');
+      localStorage.setItem('unishare_auth', 'true');
       localStorage.setItem('unishare_user_name', displayName);
       localStorage.setItem('unishare_user_email', formData.email);
       localStorage.setItem(
@@ -106,44 +170,10 @@ const Auth = () => {
     }
   };
 
-  const Select = ({ name, icon, placeholder, options }) => (
-    <Field icon={icon}>
-      <select
-        name={name}
-        value={formData[name]}
-        onChange={handleChange}
-        required
-        className={`${fieldBase} pr-10 appearance-none cursor-pointer ${
-          formData[name] ? 'text-[#1e293b]' : 'text-[#64748b]'
-        }`}
-      >
-        <option value="" disabled>{placeholder}</option>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-      <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-[#1e293b]">
-        <Icon name="chevron" className="w-4 h-4" />
-      </div>
-    </Field>
-  );
-
-  const Input = ({ name, icon, type = 'text', placeholder, required = true }) => (
-    <Field icon={icon}>
-      <input
-        type={type}
-        name={name}
-        value={formData[name]}
-        onChange={handleChange}
-        required={required}
-        placeholder={placeholder}
-        className={fieldBase}
-      />
-    </Field>
-  );
-
   return (
     // Whole page is exactly one screen tall: no page scrolling.
     <div
-      className="h-[100dvh] w-full overflow-hidden bg-[#eef3fc] flex items-center justify-center p-0 lg:p-5"
+      className="min-h-[100dvh] lg:h-[100dvh] w-full overflow-x-hidden lg:overflow-hidden bg-[#eef3fc] flex items-center justify-center p-0 md:p-4 lg:p-5"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <div className="w-full h-full max-w-[1280px] lg:max-h-[820px] bg-white lg:rounded-[28px] shadow-2xl overflow-hidden flex">
@@ -204,6 +234,16 @@ const Auth = () => {
           <div className="pointer-events-none absolute -bottom-16 left-8 w-56 h-56 rounded-full bg-[#eef4ff] opacity-70" />
           <div className="pointer-events-none absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-[#eef4ff] opacity-70" />
 
+          {/* Admin Dashboard button (top-right corner) */}
+          <button
+            type="button"
+            onClick={() => navigate('/admin/login')}
+            className="absolute top-4 right-4 sm:top-5 sm:right-6 z-20 flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-[#f3f6fb] border border-[#dfe6f1] rounded-full text-[12.5px] font-semibold text-[#0648a0] shadow-sm transition-colors cursor-pointer"
+          >
+            <Icon name="shield" className="w-4 h-4" />
+            <span>Admin Dashboard</span>
+          </button>
+
           <div className="relative z-10 w-full max-w-[440px] mx-auto">
             {/* Small brand shown only where the left panel is hidden */}
             <div className="lg:hidden flex items-center gap-2 mb-3 text-[#0648a0]">
@@ -228,19 +268,94 @@ const Auth = () => {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-2.5 xl:space-y-3">
-              {!isLogin && <Input name="fullName" icon="user" placeholder="Full Name *" />}
-              <Input name="email" icon="mail" type="email" placeholder="Email *" />
-
-              {!isLogin ? (
-                <>
-                  <Input name="phone" icon="phone" type="tel" placeholder="Phone Number *" />
-                  <Select name="university" icon="uni" placeholder="Select University" options={UNIVERSITIES} />
-                  <Select name="department" icon="dept" placeholder="Select Department" options={DEPARTMENTS} />
-                  <Input name="studentId" icon="id" placeholder="Student ID / Enrollment No. *" />
-                </>
-              ) : (
-                <Input name="password" icon="lock" type="password" placeholder="Password *" />
+              {!isLogin && (
+                <Input
+                  name="fullName"
+                  icon="user"
+                  placeholder="Full Name *"
+                  minLength={2}
+                  maxLength={50}
+                  value={formData.fullName}
+                  onChange={handleChange}
+                />
               )}
+              <Input
+                name="email"
+                icon="mail"
+                type="email"
+                placeholder="Email *"
+                maxLength={80}
+                value={formData.email}
+                onChange={handleChange}
+                autoComplete="email"
+              />
+
+              {!isLogin && (
+                <>
+                  <Input
+                    name="phone"
+                    icon="phone"
+                    type="tel"
+                    inputMode="numeric"
+                    minLength={10}
+                    maxLength={10}
+                    placeholder="Phone Number (10 digits) *"
+                    value={formData.phone}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setFormData((prev) => ({ ...prev, phone: digits }));
+                    }}
+                  />
+                  <Select
+                    name="university"
+                    icon="uni"
+                    placeholder="Select University"
+                    options={UNIVERSITIES}
+                    value={formData.university}
+                    onChange={handleChange}
+                  />
+                  <Select
+                    name="department"
+                    icon="dept"
+                    placeholder="Select Department"
+                    options={DEPARTMENTS}
+                    value={formData.department}
+                    onChange={handleChange}
+                  />
+                  <Input
+                    name="studentId"
+                    icon="id"
+                    minLength={4}
+                    maxLength={20}
+                    placeholder="Student ID / Enrollment No. *"
+                    value={formData.studentId}
+                    onChange={handleChange}
+                  />
+                </>
+              )}
+
+              <Field icon="lock">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  minLength={6}
+                  maxLength={64}
+                  placeholder="Password (6–64 chars) *"
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  className={`${fieldBase} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1e293b] hover:text-[#0648a0] cursor-pointer"
+                >
+                  <Icon name={showPassword ? 'eyeOff' : 'eye'} />
+                </button>
+              </Field>
 
               <div className="pt-1.5">
                 <button
@@ -254,31 +369,7 @@ const Auth = () => {
               </div>
             </form>
 
-            <div className="flex items-center py-3 xl:py-4">
-              <div className="flex-grow border-t border-[#e2e8f0]" />
-              <span className="mx-4 text-xs text-[#64748b] font-medium">or</span>
-              <div className="flex-grow border-t border-[#e2e8f0]" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => console.log('Google OAuth')}
-                className="flex items-center justify-center gap-2 py-2.5 px-2 bg-white hover:bg-gray-50 border border-[#e2e8f0] rounded-xl text-[12.5px] sm:text-[13px] font-medium text-[#1e293b] transition-colors cursor-pointer">
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-                  <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
-                  <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z" />
-                  <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-              <button type="button" onClick={() => console.log('College Email Auth')}
-                className="flex items-center justify-center gap-2 py-2.5 px-2 bg-white hover:bg-gray-50 border border-[#e2e8f0] rounded-xl text-[12.5px] sm:text-[13px] font-medium text-[#1e293b] transition-colors cursor-pointer">
-                <Icon name="mail" className="w-4 h-4 shrink-0" />
-                <span>Continue with College Email</span>
-              </button>
-            </div>
-
-            <p className="text-center text-[13.5px] text-[#1f2937] mt-4 xl:mt-5">
+            <p className="text-center text-[13.5px] text-[#1f2937] mt-5">
               {isLogin ? "Don't have an account? " : 'Already have an account? '}
               <button type="button"
                 onClick={() => { setIsLogin(!isLogin); setError(''); }}

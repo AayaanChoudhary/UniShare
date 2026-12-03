@@ -79,7 +79,8 @@ export default function ItemDetail() {
   const [cartCount, setCartCount] = useState(() => getCart().length);
 
   const rentalCost = item.dailyRate * durationDays;
-  const totalCost = rentalCost + item.deposit;
+  const commissionCost = Math.round(rentalCost * 0.1);
+  const totalCost = rentalCost + commissionCost;
 
   const handleAddToCart = () => {
     if (!agreed) return;
@@ -190,8 +191,8 @@ export default function ItemDetail() {
                 <p className="mt-0.5 text-sm font-bold text-slate-900">{item.priceLabel}</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 text-center">
-                <p className="text-[11px] font-medium text-slate-500">Deposit</p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">₹{item.deposit}</p>
+                <p className="text-[11px] font-medium text-slate-500">Commission</p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">10%</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 text-center">
                 <p className="text-[11px] font-medium text-slate-500">Max rental</p>
@@ -228,12 +229,8 @@ export default function ItemDetail() {
             className="sticky top-20 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm"
           >
             <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-[#2563EB]">
-                {item.isFree ? "Free" : `₹${item.dailyRate}`}
-              </span>
-              <span className="text-sm font-medium text-slate-500">
-                {item.isFree ? "/ borrow" : "/ day"}
-              </span>
+              <span className="text-3xl font-extrabold text-[#2563EB]">₹{item.dailyRate}</span>
+              <span className="text-sm font-medium text-slate-500">/ day</span>
             </div>
 
             {/* Pickup Date & Time */}
@@ -309,8 +306,8 @@ export default function ItemDetail() {
                 <span className="font-semibold text-slate-800">₹{rentalCost}</span>
               </div>
               <div className="flex items-center justify-between text-slate-600">
-                <span>Refundable deposit</span>
-                <span className="font-semibold text-slate-800">₹{item.deposit}</span>
+                <span>Platform commission (10%)</span>
+                <span className="font-semibold text-slate-800">₹{commissionCost}</span>
               </div>
               <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-sm">
                 <span className="font-bold text-slate-900">Total</span>

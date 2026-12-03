@@ -1,17 +1,14 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllCatalogItems } from "../data/catalogItems.js";
-import { getCart } from "../utils/store.js";
+import { addNeedRequest, getCart, getOrders } from "../utils/store.js";
 
 const SIDEBAR_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: "home" },
   { id: "explore", label: "Explore", icon: "search" },
   { id: "orders", label: "Order Statuses", icon: "orders" },
   { id: "listings", label: "My Listings", icon: "list" },
-  { id: "sharing", label: "My Sharing", icon: "share" },
   { id: "messages", label: "Messages", icon: "mail", badge: 3 },
-  { id: "notifications", label: "Notifications", icon: "bell", badge: 2 },
-  { id: "profile", label: "Profile", icon: "user" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
 
@@ -260,7 +257,33 @@ export default function HomePage() {
   const [needModalOpen, setNeedModalOpen] = useState(false);
   const [needText, setNeedText] = useState("");
   const [needSubmitted, setNeedSubmitted] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [emailAlerts, setEmailAlerts] = useState(true);
+  const [smsReminders, setSmsReminders] = useState(true);
   const cartCount = getCart().length;
+  const liveOrders = useMemo(() => getOrders(), []);
+
+  const dynamicStats = useMemo(() => {
+    const activeCount = liveOrders.filter(
+      (o) => o.status !== "Returned" && o.status !== "Cancelled"
+    ).length;
+    return STATS.map((stat) =>
+      stat.id === "bookings" ? { ...stat, value: String(activeCount) } : stat
+    );
+  }, [liveOrders]);
+
+  const upcomingReturns = useMemo(() => {
+    const activeBorrows = liveOrders.filter(
+      (o) => o.type === "borrowing" && (o.status === "Approved" || o.status === "In use")
+    );
+    if (activeBorrows.length === 0) return UPCOMING_RETURNS;
+    return activeBorrows.slice(0, 2).map((o, idx) => ({
+      id: o.id,
+      title: o.title,
+      due: o.timeLeft || o.scheduleText.split(" to ")[1] || "Tomorrow, 10:00 AM",
+      visual: idx === 0 ? "book" : "tripod",
+    }));
+  }, [liveOrders]);
 
   const [profile, setProfile] = useState(() => {
     try {
@@ -324,6 +347,7 @@ export default function HomePage() {
 
   const handleLogout = () => {
     try {
+      localStorage.removeItem("unishare_auth");
       localStorage.removeItem("unishare_user_name");
       localStorage.removeItem("unishare_user_email");
       localStorage.removeItem("unishare_user_profile");
@@ -361,6 +385,7 @@ export default function HomePage() {
   const handleNeedSubmit = (e) => {
     e.preventDefault();
     if (!needText.trim()) return;
+    addNeedRequest(needText);
     setNeedSubmitted(true);
     setTimeout(() => {
       setNeedSubmitted(false);
@@ -393,8 +418,10 @@ export default function HomePage() {
                     navigate("/orders");
                   } else if (item.id === "listings") {
                     navigate("/my-listings");
-                  } else if (item.id === "profile") {
-                    openProfileModal();
+                  } else if (item.id === "messages") {
+                    navigate("/chat");
+                  } else if (item.id === "settings") {
+                    setSettingsModalOpen(true);
                   }
                 }}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
@@ -481,6 +508,7 @@ export default function HomePage() {
                 </span>
                 <input
                   type="text"
+                  maxLength={60}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -604,7 +632,7 @@ export default function HomePage() {
 
             {/* 4 Stat Cards */}
             <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-              {STATS.map((stat) => (
+              {dynamicStats.map((stat) => (
                 <div
                   key={stat.id}
                   className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
@@ -640,7 +668,7 @@ export default function HomePage() {
                   </button>
                 </div>
 
-                <div className="mt-3.5 grid gap-4 sm:grid-cols-3">
+                <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
                   {paginatedItems.map((item) => (
                     <div
                       key={item.id}
@@ -698,7 +726,7 @@ export default function HomePage() {
                 </div>
 
                 {totalPages > 1 && (
-                  <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs">
                     <span className="font-medium text-slate-500">
                       Page {safePage} of {totalPages}
                     </span>
@@ -754,11 +782,11 @@ export default function HomePage() {
                   </div>
 
                   <div className="mt-3.5 divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-                    {UPCOMING_RETURNS.map((ret) => (
+                    {upcomingReturns.map((ret) => (
                       <button
                         key={ret.id}
                         type="button"
-                        onClick={() => setActiveNav("sharing")}
+                        onClick={() => navigate("/orders")}
                         className="flex w-full items-center justify-between gap-3 p-3.5 text-left transition hover:bg-slate-50"
                       >
                         <div className="flex items-center gap-3">
@@ -831,12 +859,17 @@ export default function HomePage() {
             <form onSubmit={handleNeedSubmit} className="mt-4 space-y-3">
               <textarea
                 rows={3}
+                minLength={10}
+                maxLength={200}
                 value={needText}
                 onChange={(e) => setNeedText(e.target.value)}
                 required
                 placeholder='e.g. "Need a Casio fx-991EX calculator for tomorrow 9 AM exam"'
                 className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800 focus:border-[#1148A8] focus:outline-none"
               />
+              <p className="text-right text-[11px] text-slate-400">
+                {needText.length}/200 characters
+              </p>
               {needSubmitted ? (
                 <div className="rounded-xl bg-emerald-50 p-2.5 text-center text-xs font-semibold text-emerald-700">
                   ✓ Need Request posted to campus Demand Radar!
@@ -923,6 +956,9 @@ export default function HomePage() {
                     <label className="block font-semibold text-slate-600">Full Name</label>
                     <input
                       type="text"
+                      required
+                      minLength={2}
+                      maxLength={50}
                       value={profileDraft.fullName}
                       onChange={(e) =>
                         setProfileDraft((p) => ({ ...p, fullName: e.target.value }))
@@ -934,21 +970,27 @@ export default function HomePage() {
                     <label className="block font-semibold text-slate-600">Short Bio</label>
                     <input
                       type="text"
+                      maxLength={140}
                       value={profileDraft.bio}
                       onChange={(e) => setProfileDraft((p) => ({ ...p, bio: e.target.value }))}
                       className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
                       <label className="block font-semibold text-slate-600">Phone</label>
                       <input
-                        type="text"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         value={profileDraft.phone}
                         onChange={(e) =>
-                          setProfileDraft((p) => ({ ...p, phone: e.target.value }))
+                          setProfileDraft((p) => ({
+                            ...p,
+                            phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                          }))
                         }
-                        placeholder="+91 98..."
+                        placeholder="10-digit number"
                         className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
                       />
                     </div>
@@ -956,6 +998,7 @@ export default function HomePage() {
                       <label className="block font-semibold text-slate-600">Academic Year</label>
                       <input
                         type="text"
+                        maxLength={20}
                         value={profileDraft.academicYear}
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, academicYear: e.target.value }))
@@ -965,11 +1008,12 @@ export default function HomePage() {
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
                       <label className="block font-semibold text-slate-600">Department</label>
                       <input
                         type="text"
+                        maxLength={50}
                         value={profileDraft.department}
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, department: e.target.value }))
@@ -982,6 +1026,7 @@ export default function HomePage() {
                       <label className="block font-semibold text-slate-600">Student ID</label>
                       <input
                         type="text"
+                        maxLength={20}
                         value={profileDraft.studentId}
                         onChange={(e) =>
                           setProfileDraft((p) => ({ ...p, studentId: e.target.value }))
@@ -1089,6 +1134,75 @@ export default function HomePage() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+      {/* Settings Modal */}
+      {settingsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-extrabold text-slate-900">Account Settings</h3>
+              <button
+                type="button"
+                onClick={() => setSettingsModalOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs">
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3.5">
+                <div>
+                  <p className="font-bold text-slate-800">Return Reminder Alerts</p>
+                  <p className="text-[11px] text-slate-500">
+                    Notify 2h &amp; 30m before rental deadline
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={smsReminders}
+                  onChange={(e) => setSmsReminders(e.target.checked)}
+                  className="h-4 w-4 accent-[#1148A8]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3.5">
+                <div>
+                  <p className="font-bold text-slate-800">Email Booking Updates</p>
+                  <p className="text-[11px] text-slate-500">
+                    Receive pickup PINs and approval notices
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={emailAlerts}
+                  onChange={(e) => setEmailAlerts(e.target.checked)}
+                  className="h-4 w-4 accent-[#1148A8]"
+                />
+              </label>
+            </div>
+
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsModalOpen(false);
+                  navigate("/needs");
+                }}
+                className="flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Open Need Requests
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsModalOpen(false)}
+                className="flex-1 rounded-xl bg-[#1148A8] py-2.5 text-xs font-bold text-white hover:bg-[#0d3c8f]"
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -8,8 +8,8 @@ export default function CartPage() {
 
   const totals = useMemo(() => {
     const rental = cartItems.reduce((sum, entry) => sum + entry.dailyRate * entry.durationDays, 0);
-    const deposit = cartItems.reduce((sum, entry) => sum + entry.deposit, 0);
-    return { rental, deposit, total: rental + deposit };
+    const commission = Math.round(rental * 0.1);
+    return { rental, commission, total: rental + commission };
   }, [cartItems]);
 
   // Cart is only accessible when at least one item is in the cart
@@ -32,7 +32,6 @@ export default function CartPage() {
           owner: entry.owner,
           shortLocation: entry.shortLocation,
           dailyRate: entry.dailyRate,
-          deposit: entry.deposit,
         },
         pickupDateTime: entry.pickupDateTime,
         durationDays: entry.durationDays,
@@ -93,11 +92,11 @@ export default function CartPage() {
                   <p className="mt-1 text-xs font-medium text-slate-600">
                     Duration: {entry.durationDays} {entry.durationDays === 1 ? "day" : "days"} •{" "}
                     <span className="font-bold text-emerald-600">
-                      {entry.isFree ? "Free" : `₹${entry.dailyRate * entry.durationDays}`}
+                      ₹{entry.dailyRate * entry.durationDays}
                     </span>{" "}
-                    {entry.deposit > 0 && (
-                      <span className="text-slate-400">(+ ₹{entry.deposit} deposit)</span>
-                    )}
+                    <span className="text-slate-400">
+                      (+ ₹{Math.round(entry.dailyRate * entry.durationDays * 0.1)} commission)
+                    </span>
                   </p>
                 </div>
 
@@ -121,8 +120,8 @@ export default function CartPage() {
                   <span className="font-semibold text-slate-900">₹{totals.rental}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Refundable deposits</span>
-                  <span className="font-semibold text-slate-900">₹{totals.deposit}</span>
+                  <span>Platform commission (10%)</span>
+                  <span className="font-semibold text-slate-900">₹{totals.commission}</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm">
                   <span className="font-bold text-slate-900">Total</span>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 // import { useAuth } from '../context/AuthContext';
 // import api from '../api/axios';
 
@@ -51,7 +51,6 @@ const fieldBase =
   'w-full pl-12 pr-4 py-3.5 bg-white border border-[#dfe6f1] rounded-xl text-[14px] text-[#1e293b] placeholder-[#64748b] shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:outline-none focus:border-[#0a4da2] focus:ring-1 focus:ring-[#0a4da2] transition-colors';
 
 const Login = () => {
-  const [role, setRole] = useState('student'); // 'student' | 'admin'
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -59,6 +58,8 @@ const Login = () => {
   const [error, setError] = useState('');
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTarget = location.state?.from?.pathname || '/home';
   // const { login } = useAuth();
 
   const handleChange = (e) =>
@@ -67,15 +68,24 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!formData.email.trim() || formData.email.length > 80) {
+      setError('Please enter a valid email address (max 80 characters).');
+      return;
+    }
+    if (formData.password.length < 6 || formData.password.length > 64) {
+      setError('Password must be between 6 and 64 characters.');
+      return;
+    }
     setLoading(true);
     try {
       // const { data } = await api.post('/auth/login', { ...formData, role, remember });
       // login(data.user, data.token);
       const displayName = formData.email ? formData.email.split('@')[0] : 'Priya';
+      localStorage.setItem('unishare_auth', 'true');
       localStorage.setItem('unishare_user_name', displayName);
       localStorage.setItem('unishare_user_email', formData.email);
-      console.log('Logging in:', { ...formData, role, remember });
-      navigate(role === 'admin' ? '/admin' : '/home');
+      console.log('Logging in:', { ...formData, remember });
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please try again.');
     } finally {
@@ -86,7 +96,7 @@ const Login = () => {
   return (
     // Exactly one screen tall: no page scrolling.
     <div
-      className="h-[100dvh] w-full overflow-hidden bg-[#eef3fc] flex items-center justify-center p-0 md:p-4 lg:p-6"
+      className="min-h-[100dvh] lg:h-[100dvh] w-full overflow-x-hidden lg:overflow-hidden bg-[#eef3fc] flex items-center justify-center p-0 md:p-4 lg:p-6"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <div className="w-full h-full max-w-[1100px] md:max-h-[640px] bg-white md:rounded-3xl border border-[#e6ecf6] shadow-2xl overflow-hidden flex">
@@ -149,20 +159,6 @@ const Login = () => {
             </h2>
             <p className="text-[13.5px] text-[#475569] mt-1">Log in to your UniShare account</p>
 
-            {/* Student / Admin tabs */}
-            <div className="mt-5 grid grid-cols-2 border-b border-[#e2e8f0]">
-              {['student', 'admin'].map((r) => (
-                <button key={r} type="button" onClick={() => setRole(r)}
-                  className={`pb-2.5 text-[14px] font-semibold capitalize -mb-px border-b-2 transition-colors cursor-pointer ${
-                    role === r
-                      ? 'text-[#0648a0] border-[#0648a0]'
-                      : 'text-[#334155] border-transparent hover:text-[#0648a0]'
-                  }`}>
-                  {r}
-                </button>
-              ))}
-            </div>
-
             {error && (
               <div className="mt-4 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>
             )}
@@ -174,7 +170,7 @@ const Login = () => {
                   <Icon name="mail" />
                 </div>
                 <input type="email" name="email" value={formData.email} onChange={handleChange}
-                  required placeholder="Email Address" autoComplete="email" className={fieldBase} />
+                  required maxLength={80} placeholder="Email Address" autoComplete="email" className={fieldBase} />
               </div>
 
               {/* Password */}
@@ -183,7 +179,7 @@ const Login = () => {
                   <Icon name="lock" />
                 </div>
                 <input type={showPassword ? 'text' : 'password'} name="password" value={formData.password}
-                  onChange={handleChange} required placeholder="Password" autoComplete="current-password"
+                  onChange={handleChange} required minLength={6} maxLength={64} placeholder="Password" autoComplete="current-password"
                   className={`${fieldBase} pr-12`} />
                 <button type="button" onClick={() => setShowPassword((s) => !s)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -211,32 +207,6 @@ const Login = () => {
                 {loading ? 'Please wait...' : 'Login'}
               </button>
             </form>
-
-            {/* Divider */}
-            <div className="flex items-center py-4">
-              <div className="flex-grow border-t border-[#e2e8f0]" />
-              <span className="mx-3 text-[11.5px] text-[#475569]">or continue with</span>
-              <div className="flex-grow border-t border-[#e2e8f0]" />
-            </div>
-
-            {/* Social buttons */}
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => console.log('Google OAuth')}
-                className="flex items-center justify-center gap-2.5 py-3 bg-[#f3f6fb] hover:bg-[#eaf0f8] border border-[#e6ecf5] rounded-xl text-[13px] font-medium text-[#1e293b] transition-colors cursor-pointer">
-                <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-                  <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
-                  <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z" />
-                  <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
-                </svg>
-                <span>Google</span>
-              </button>
-              <button type="button" onClick={() => console.log('College Email Auth')}
-                className="flex items-center justify-center gap-2.5 py-3 bg-[#f3f6fb] hover:bg-[#eaf0f8] border border-[#e6ecf5] rounded-xl text-[13px] font-medium text-[#1e293b] transition-colors cursor-pointer">
-                <Icon name="mail" className="w-[17px] h-[17px] shrink-0" />
-                <span>College Email</span>
-              </button>
-            </div>
 
             <p className="text-center text-[13px] text-[#1f2937] mt-5">
               Don't have an account?{' '}

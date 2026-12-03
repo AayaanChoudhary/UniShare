@@ -24,9 +24,7 @@ const INITIAL_FORM = {
   condition: "Like new",
   location: "",
   description: "",
-  isFree: false,
   dailyRate: "50",
-  deposit: "200",
   maxDays: "2",
   imageUrl: "",
   imageName: "",
@@ -238,7 +236,7 @@ export default function MyListingsPage() {
                       </p>
                     )}
                     <p className="mt-2 text-[11px] text-slate-400">
-                      Deposit: ₹{item.deposit} • Max {item.maxDays} days
+                      Max {item.maxDays} days • 10% platform commission
                     </p>
                   </div>
                 </div>
@@ -369,6 +367,8 @@ export default function MyListingsPage() {
                   <input
                     type="text"
                     required
+                    minLength={3}
+                    maxLength={60}
                     value={form.title}
                     onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
                     placeholder="e.g. Sony WH-1000XM4 Headphones"
@@ -413,6 +413,8 @@ export default function MyListingsPage() {
                   <input
                     type="text"
                     required
+                    minLength={3}
+                    maxLength={60}
                     value={form.location}
                     onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
                     placeholder="e.g. Block C Hostel, ground floor"
@@ -421,9 +423,15 @@ export default function MyListingsPage() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700">Description</label>
+                  <div className="flex items-center justify-between">
+                    <label className="block font-bold text-slate-700">Description</label>
+                    <span className="text-[11px] text-slate-400">
+                      {form.description.length}/250
+                    </span>
+                  </div>
                   <textarea
                     rows={3}
+                    maxLength={250}
                     value={form.description}
                     onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                     placeholder="Included accessories, battery condition, or return instructions..."
@@ -434,47 +442,24 @@ export default function MyListingsPage() {
                 {/* Pricing & Rules */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">Pricing &amp; Deposit</span>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-emerald-700">
-                      <input
-                        type="checkbox"
-                        checked={form.isFree}
-                        onChange={(e) =>
-                          setForm((p) => ({
-                            ...p,
-                            isFree: e.target.checked,
-                            dailyRate: e.target.checked ? "0" : p.dailyRate || "50",
-                          }))
-                        }
-                        className="h-4 w-4 rounded accent-emerald-600"
-                      />
-                      Share for Free (₹0)
-                    </label>
+                    <span className="font-bold text-slate-800">Rental Pricing</span>
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      10% platform commission • No deposit
+                    </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-2.5">
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600">
-                        Price (₹ / day)
+                        Price (₹ / day) *
                       </label>
                       <input
                         type="number"
-                        min={0}
-                        disabled={form.isFree}
-                        value={form.isFree ? "0" : form.dailyRate}
+                        required
+                        min={1}
+                        max={5000}
+                        value={form.dailyRate}
                         onChange={(e) => setForm((p) => ({ ...p, dailyRate: e.target.value }))}
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 disabled:bg-slate-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600">
-                        Deposit (₹)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={form.deposit}
-                        onChange={(e) => setForm((p) => ({ ...p, deposit: e.target.value }))}
                         className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
                       />
                     </div>

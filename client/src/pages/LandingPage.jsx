@@ -7,10 +7,8 @@ const INVENTORY_ITEMS = [
     title: "Canon EOS 1500D DSLR + 18-55mm Lens",
     location: "Block C Hostel",
     priceLabel: "₹250/day",
-    subPrice: "₹35/hr • Deposit ₹500",
+    subPrice: "No Deposit • +10% Fee",
     dailyRate: 250,
-    deposit: 500,
-    isFree: false,
     owner: "Rohan Malhotra",
     initials: "RM",
     avatarColor: "bg-indigo-100 text-indigo-700",
@@ -21,11 +19,9 @@ const INVENTORY_ITEMS = [
     category: "Exam Essentials",
     title: "Casio fx-991EX ClassWiz Calculator",
     location: "Block A Central Library",
-    priceLabel: "Free • ₹0",
-    subPrice: "0% Fee • Deposit ₹0",
-    dailyRate: 0,
-    deposit: 0,
-    isFree: true,
+    priceLabel: "₹20/day",
+    subPrice: "No Deposit • +10% Fee",
+    dailyRate: 20,
     owner: "Riya Verma",
     initials: "RV",
     avatarColor: "bg-emerald-100 text-emerald-700",
@@ -37,10 +33,8 @@ const INVENTORY_ITEMS = [
     title: "White Lab Coat (Size L) + Mini Drafter",
     location: "Medical Block C",
     priceLabel: "₹40/day",
-    subPrice: "₹15/hr • Deposit ₹100",
+    subPrice: "No Deposit • +10% Fee",
     dailyRate: 40,
-    deposit: 100,
-    isFree: false,
     owner: "Kabir Mehta",
     initials: "KM",
     avatarColor: "bg-sky-100 text-sky-700",
@@ -52,10 +46,8 @@ const INVENTORY_ITEMS = [
     title: "Apple MacBook Air M1 (Hackathon Ready)",
     location: "Boys Hostel 2",
     priceLabel: "₹400/day",
-    subPrice: "₹75/hr • Deposit ₹1,500",
+    subPrice: "No Deposit • +10% Fee",
     dailyRate: 400,
-    deposit: 1500,
-    isFree: false,
     owner: "Siddharth Jain",
     initials: "SJ",
     avatarColor: "bg-violet-100 text-violet-700",
@@ -66,11 +58,9 @@ const INVENTORY_ITEMS = [
     category: "Exam Essentials",
     title: "B.Tech 1st Yr Engineering Mechanics Set",
     location: "Girls Hostel Block B",
-    priceLabel: "Free • ₹0",
-    subPrice: "Peer Share • Deposit ₹0",
-    dailyRate: 0,
-    deposit: 0,
-    isFree: true,
+    priceLabel: "₹25/day",
+    subPrice: "No Deposit • +10% Fee",
+    dailyRate: 25,
     owner: "Ananya Singh",
     initials: "AS",
     avatarColor: "bg-teal-100 text-teal-700",
@@ -82,10 +72,8 @@ const INVENTORY_ITEMS = [
     title: "Arduino Uno + Sensor Kit for Minor Project",
     location: "Innovation Lab Gate",
     priceLabel: "₹100/day",
-    subPrice: "₹15/hr • Deposit ₹200",
+    subPrice: "No Deposit • +10% Fee",
     dailyRate: 100,
-    deposit: 200,
-    isFree: false,
     owner: "Devansh Yadav",
     initials: "DY",
     avatarColor: "bg-amber-100 text-amber-700",
@@ -105,14 +93,14 @@ const WORKFLOW_STEPS = {
     {
       step: "STEP 02",
       title: "Browse or Use AI Multi-Item Match",
-      desc: "Pick Free Borrows (₹0) or low-cost hourly/daily slots (2h to 48h), or let Gemini AI bundle items across campus.",
+      desc: "Browse affordable daily rentals (1 to 7 days) across campus, or post a natural-language Need Request.",
       accent: "bg-indigo-50 text-indigo-600 border-indigo-100",
       icon: "sparkle",
     },
     {
       step: "STEP 03",
       title: "Photo Proof + 4-Digit PIN Handshake",
-      desc: "Snap before-pickup photos at meetup, enter your 4-digit Pickup PIN, and repeat at return for instant deposit release.",
+      desc: "Snap before-pickup photos at meetup, enter your 4-digit Pickup PIN, and repeat at return for instant verification.",
       accent: "bg-emerald-50 text-emerald-600 border-emerald-100",
       icon: "shield",
     },
@@ -208,9 +196,6 @@ export default function LandingPage({ onNavigate }) {
 
   const filteredInventory = useMemo(() => {
     if (activeCategory === "All Gear") return INVENTORY_ITEMS;
-    if (activeCategory === "Free Borrows (₹0)") {
-      return INVENTORY_ITEMS.filter((item) => item.isFree);
-    }
     return INVENTORY_ITEMS.filter((item) => item.category === activeCategory);
   }, [activeCategory]);
 
@@ -271,8 +256,8 @@ export default function LandingPage({ onNavigate }) {
             </div>
 
             <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-slate-900 sm:text-3xl lg:text-[34px] lg:leading-[1.3]">
-              Why buy a ₹35,000 DSLR, scientific calculator, or lab coat for a 2-day exam or SGT Fest? Rent or borrow for{" "}
-              <span className="text-indigo-600">₹0 (Free)</span> from verified SGT peers right in your hostel or department—protected by 4-digit PINs &amp; Gemini AI condition checks.
+              Why buy a ₹35,000 DSLR, scientific calculator, or lab coat for a 2-day exam or SGT Fest? Rent at{" "}
+              <span className="text-indigo-600">affordable daily rates</span> from verified SGT peers right in your hostel or department—with zero refundable deposit.
             </h1>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -303,8 +288,8 @@ export default function LandingPage({ onNavigate }) {
                   %
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-slate-900">0% Commission</p>
-                  <p className="text-xs text-slate-500">On all Free Peer Borrows (₹0)</p>
+                  <p className="text-sm font-bold text-slate-900">10% Commission</p>
+                  <p className="text-xs text-slate-500">Zero refundable deposit required</p>
                 </div>
               </div>
 
@@ -347,7 +332,7 @@ export default function LandingPage({ onNavigate }) {
                 Trending Gear Around SGT University
               </h2>
               <p className="mt-1.5 text-sm text-slate-600">
-                Filter by category or browse Free Borrows (₹0) shared generously by seniors.
+                Filter by category and rent verified gear from SGT peers with no deposit.
               </p>
             </div>
 
@@ -357,10 +342,8 @@ export default function LandingPage({ onNavigate }) {
                 "Electronics & Cameras",
                 "Lab & Engineering",
                 "Exam Essentials",
-                "Free Borrows (₹0)",
               ].map((category) => {
                 const active = activeCategory === category;
-                const isFreeTab = category === "Free Borrows (₹0)";
                 return (
                   <button
                     key={category}
@@ -369,8 +352,6 @@ export default function LandingPage({ onNavigate }) {
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       active
                         ? "bg-slate-900 text-white"
-                        : isFreeTab
-                        ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                         : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
@@ -393,13 +374,7 @@ export default function LandingPage({ onNavigate }) {
                       {item.category}
                     </span>
                     <div className="text-right">
-                      <span
-                        className={`inline-block rounded-lg px-2.5 py-1 text-xs font-bold ${
-                          item.isFree
-                            ? "bg-emerald-600 text-white"
-                            : "bg-slate-900 text-white"
-                        }`}
-                      >
+                      <span className="inline-block rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white">
                         {item.priceLabel}
                       </span>
                       <p className="mt-1 text-[11px] text-slate-500">{item.subPrice}</p>
@@ -703,7 +678,7 @@ export default function LandingPage({ onNavigate }) {
             Ready to Borrow Smarter or Monetize Your Idle Gear?
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-indigo-100 sm:text-base">
-            Verify your SGT University ID in 60 seconds. Start borrowing for ₹0 or turn your camera, calculator, or laptop into passive campus income.
+            Verify your SGT University ID in 60 seconds. Rent campus gear at affordable daily rates or turn your camera, calculator, or laptop into passive campus income.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
             <button
@@ -778,17 +753,19 @@ export default function LandingPage({ onNavigate }) {
             <div className="mt-5 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-slate-600">Rental Rate (24 hrs)</span>
-                <span className="font-bold text-slate-900">
-                  {previewItem.isFree ? "₹0 (Free Borrow)" : formatINR(previewItem.dailyRate)}
-                </span>
+                <span className="font-bold text-slate-900">{formatINR(previewItem.dailyRate)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Refundable Deposit</span>
-                <span className="font-bold text-slate-900">{formatINR(previewItem.deposit)}</span>
+                <span className="text-slate-600">Platform Commission (10%)</span>
+                <span className="font-bold text-slate-900">
+                  {formatINR(Math.round(previewItem.dailyRate * 0.1))}
+                </span>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2">
-                <span className="font-semibold text-slate-800">Protected By</span>
-                <span className="font-semibold text-emerald-700">4-Digit PIN + Gemini AI</span>
+                <span className="font-semibold text-slate-800">Total Payable</span>
+                <span className="font-extrabold text-indigo-700">
+                  {formatINR(previewItem.dailyRate + Math.round(previewItem.dailyRate * 0.1))}
+                </span>
               </div>
             </div>
 

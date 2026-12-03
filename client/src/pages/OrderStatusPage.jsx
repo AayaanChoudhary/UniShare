@@ -250,16 +250,20 @@ export default function OrderStatusPage() {
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-4">
                   <span>
-                    <span className="text-slate-500">Total </span>
-                    <span className="font-bold text-slate-900">
-                      {order.totalAmount === 0 ? "Free" : `₹${order.totalAmount}`}
+                    <span className="text-slate-500">Rent </span>
+                    <span className="font-semibold text-slate-800">
+                      ₹{order.rentalAmount ?? order.totalAmount}
                     </span>
                   </span>
                   <span>
-                    <span className="text-slate-500">Deposit </span>
-                    <span className="font-bold text-slate-900">
-                      {order.depositAmount === 0 ? "None" : `₹${order.depositAmount}`}
+                    <span className="text-slate-500">Commission (10%) </span>
+                    <span className="font-semibold text-slate-800">
+                      ₹{order.commissionAmount ?? Math.round((order.totalAmount || 0) * 0.1)}
                     </span>
+                  </span>
+                  <span>
+                    <span className="text-slate-500">Total </span>
+                    <span className="font-bold text-slate-900">₹{order.totalAmount}</span>
                   </span>
                 </div>
 
@@ -287,7 +291,7 @@ export default function OrderStatusPage() {
                     )}
                     <button
                       type="button"
-                      onClick={() => showNotice(`Chat opened with ${order.peerName}.`)}
+                      onClick={() => navigate("/chat")}
                       className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       Chat
@@ -356,7 +360,7 @@ export default function OrderStatusPage() {
                     )}
                     <button
                       type="button"
-                      onClick={() => showNotice(`Chat opened with ${order.peerName}.`)}
+                      onClick={() => navigate("/chat")}
                       className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       Chat

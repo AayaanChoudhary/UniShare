@@ -9,7 +9,6 @@ const FILTER_TABS = [
   "Exam Essentials",
   "Lab & Engineering",
   "Campus Utility",
-  "Free Borrows (₹0)",
 ];
 
 function ItemVisual({ item }) {
@@ -74,11 +73,7 @@ export default function ExplorePage() {
     const q = searchQuery.trim().toLowerCase();
     return allItems.filter((item) => {
       const matchesCategory =
-        activeCategory === "All Items"
-          ? true
-          : activeCategory === "Free Borrows (₹0)"
-          ? item.isFree
-          : item.category === activeCategory;
+        activeCategory === "All Items" ? true : item.category === activeCategory;
 
       if (!matchesCategory) return false;
       if (!q) return true;
@@ -178,7 +173,6 @@ export default function ExplorePage() {
         <div className="mt-5 flex flex-wrap gap-2">
           {FILTER_TABS.map((category) => {
             const active = activeCategory === category;
-            const isFreeTab = category === "Free Borrows (₹0)";
             return (
               <button
                 key={category}
@@ -187,8 +181,6 @@ export default function ExplorePage() {
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
                     ? "bg-[#2563EB] text-white shadow-sm"
-                    : isFreeTab
-                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
@@ -226,11 +218,7 @@ export default function ExplorePage() {
                     <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
                       {item.category}
                     </span>
-                    <span
-                      className={`text-xs font-extrabold ${
-                        item.isFree ? "text-emerald-600" : "text-slate-900"
-                      }`}
-                    >
+                    <span className="text-xs font-extrabold text-slate-900">
                       {item.priceLabel}
                     </span>
                   </div>

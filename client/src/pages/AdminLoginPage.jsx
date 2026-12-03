@@ -65,10 +65,20 @@ const AdminLogin = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!formData.email.trim() || formData.email.length > 80) {
+      setError('Please enter a valid admin email (max 80 characters).');
+      return;
+    }
+    if (formData.password.length < 6 || formData.password.length > 64) {
+      setError('Password must be between 6 and 64 characters.');
+      return;
+    }
     setLoading(true);
     try {
       // const { data } = await api.post('/auth/admin/login', { ...formData, remember });
       // login(data.user, data.token);
+      localStorage.setItem('unishare_auth', 'true');
+      localStorage.setItem('unishare_role', 'admin');
       console.log('Admin login:', { ...formData, remember });
       navigate(ADMIN_HOME_ROUTE);
     } catch (err) {
@@ -81,7 +91,7 @@ const AdminLogin = () => {
   return (
     // Exactly one screen tall: no page scrolling.
     <div
-      className="h-[100dvh] w-full overflow-hidden bg-[#eef3fc] flex items-center justify-center p-0 md:p-4 lg:p-6"
+      className="min-h-[100dvh] lg:h-[100dvh] w-full overflow-x-hidden lg:overflow-hidden bg-[#eef3fc] flex items-center justify-center p-0 md:p-4 lg:p-6"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <div className="w-full h-full max-w-[1100px] md:max-h-[640px] bg-white md:rounded-3xl border border-[#e6ecf6] shadow-2xl overflow-hidden flex">

@@ -13,8 +13,9 @@ const DEFAULT_ORDERS = [
     location: "Central Library",
     scheduleText: "04 Dec, 10:00 AM to 01:00 PM",
     status: "Approved",
-    totalAmount: 0,
-    depositAmount: 0,
+    rentalAmount: 20,
+    commissionAmount: 2,
+    totalAmount: 22,
     pinLabel: "Pickup PIN",
     pinCode: "5521",
     timeLeft: null,
@@ -30,8 +31,9 @@ const DEFAULT_ORDERS = [
     location: "Library Gate 1",
     scheduleText: "03 Dec, 02:00 PM to 05:00 PM",
     status: "In use",
-    totalAmount: 60,
-    depositAmount: 200,
+    rentalAmount: 60,
+    commissionAmount: 6,
+    totalAmount: 66,
     pinLabel: "Return PIN",
     pinCode: "4410",
     timeLeft: "3h 0m left",
@@ -47,8 +49,9 @@ const DEFAULT_ORDERS = [
     location: "Girls Hostel Block B",
     scheduleText: "04 Dec, 09:00 AM to 06:00 PM",
     status: "Requested",
-    totalAmount: 250,
-    depositAmount: 500,
+    rentalAmount: 250,
+    commissionAmount: 25,
+    totalAmount: 275,
     pinLabel: "Pickup PIN",
     pinCode: "8193",
     timeLeft: null,
@@ -64,8 +67,9 @@ const DEFAULT_ORDERS = [
     location: "Medical Block C",
     scheduleText: "03 Dec, 11:00 AM to 04:00 PM",
     status: "Returned",
-    totalAmount: 40,
-    depositAmount: 100,
+    rentalAmount: 40,
+    commissionAmount: 4,
+    totalAmount: 44,
     pinLabel: "Return PIN",
     pinCode: "6024",
     timeLeft: null,
@@ -105,6 +109,9 @@ export function addBorrowOrder({ item, pickupDateTime, durationDays }) {
   const fmtTime = (d) =>
     d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
 
+  const rentalAmount = item.dailyRate * durationDays;
+  const commissionAmount = Math.round(rentalAmount * 0.1);
+
   const newOrder = {
     id: `ord-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     type: "borrowing",
@@ -116,8 +123,9 @@ export function addBorrowOrder({ item, pickupDateTime, durationDays }) {
     location: item.shortLocation || item.location,
     scheduleText: `${fmtDate(validStart)}, ${fmtTime(validStart)} to ${fmtDate(end)}, ${fmtTime(end)}`,
     status: "Requested",
-    totalAmount: item.dailyRate * durationDays,
-    depositAmount: item.deposit,
+    rentalAmount,
+    commissionAmount,
+    totalAmount: rentalAmount + commissionAmount,
     pinLabel: "Pickup PIN",
     pinCode: String(Math.floor(1000 + Math.random() * 9000)),
     timeLeft: null,
@@ -157,8 +165,6 @@ export function addToCart({ item, pickupDateTime, durationDays }) {
     location: item.location,
     shortLocation: item.shortLocation || item.location,
     dailyRate: item.dailyRate,
-    deposit: item.deposit,
-    isFree: item.isFree,
     pickupDateTime,
     durationDays,
   };
@@ -208,8 +214,7 @@ export function addMyListing(payload) {
     }
   })();
 
-  const dailyRate = payload.isFree ? 0 : Number(payload.dailyRate) || 0;
-  const deposit = Number(payload.deposit) || 0;
+  const dailyRate = Math.max(1, Number(payload.dailyRate) || 10);
   const maxDays = Number(payload.maxDays) || 2;
 
   const newListing = {
@@ -218,15 +223,13 @@ export function addMyListing(payload) {
     fullTitle: payload.title.trim(),
     category: payload.category,
     condition: payload.condition,
-    priceLabel: payload.isFree || dailyRate === 0 ? "Free" : `₹${dailyRate}/day`,
+    priceLabel: `₹${dailyRate}/day`,
     dailyRate,
-    deposit,
     maxDays,
     maxHours: maxDays * 24,
-    isFree: payload.isFree || dailyRate === 0,
     rating: "5.0",
     reviews: 0,
-    cta: payload.isFree || dailyRate === 0 ? "Borrow" : "Rent Now",
+    cta: "Rent Now",
     location: payload.location.trim(),
     shortLocation: payload.location.split(",")[0].trim(),
     description: payload.description.trim(),
@@ -257,5 +260,70 @@ export function toggleListingAvailability(listingId) {
     item.id === listingId ? { ...item, isAvailable: !item.isAvailable } : item
   );
   saveMyListings(updated);
+  return updated;
+}
+
+const NEEDS_KEY = "unishare_needs";
+
+const DEFAULT_NEEDS = [
+  {
+    id: "need-1",
+    requester: "Ananya Singh",
+    department: "B.Tech ECE • 3rd Yr",
+    text: "Need a Casio fx-991EX scientific calculator for tomorrow 9 AM mid-sem exam.",
+    budget: "Under ₹50/day",
+    createdAt: "1 hour ago",
+    status: "Open",
+  },
+  {
+    id: "need-2",
+    requester: "Rohan Malhotra",
+    department: "B.Tech CSE • 3rd Yr",
+    text: "Looking for a DSLR + tripod + 2 collar mics for SGT Fest anchoring tomorrow.",
+    budget: "Under ₹500",
+    createdAt: "3 hours ago",
+    status: "Open",
+  },
+];
+
+export function getNeedRequests() {
+  try {
+    const raw = localStorage.getItem(NEEDS_KEY);
+    if (!raw) {
+      localStorage.setItem(NEEDS_KEY, JSON.stringify(DEFAULT_NEEDS));
+      return DEFAULT_NEEDS;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_NEEDS;
+  } catch {
+    return DEFAULT_NEEDS;
+  }
+}
+
+export function addNeedRequest(text, budget = "Flexible") {
+  const existing = getNeedRequests();
+  const requester = (() => {
+    try {
+      return localStorage.getItem("unishare_user_name") || "Priya";
+    } catch {
+      return "Priya";
+    }
+  })();
+
+  const entry = {
+    id: `need-${Date.now()}`,
+    requester,
+    department: "SGT University • Verified Student",
+    text: text.trim(),
+    budget,
+    createdAt: "Just now",
+    status: "Open",
+  };
+  const updated = [entry, ...existing];
+  try {
+    localStorage.setItem(NEEDS_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore storage errors
+  }
   return updated;
 }
