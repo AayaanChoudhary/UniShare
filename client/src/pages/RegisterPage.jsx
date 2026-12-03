@@ -82,8 +82,12 @@ const Auth = () => {
       // const endpoint = isLogin ? '/auth/login' : '/auth/register';
       // const { data } = await api.post(endpoint, formData);
       // login(data.user, data.token);
+      const displayName =
+        formData.fullName?.trim() || (formData.email ? formData.email.split('@')[0] : 'Priya');
+      localStorage.setItem('unishare_user_name', displayName);
+      localStorage.setItem('unishare_user_email', formData.email);
       console.log(isLogin ? 'Logging in:' : 'Creating account:', formData);
-      navigate('/marketplace');
+      navigate('/home');
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed. Please try again.');
     } finally {
