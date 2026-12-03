@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getAllCatalogItems } from "../data/catalogItems.js";
+import { getCart } from "../utils/store.js";
 
 const SIDEBAR_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: "home" },
   { id: "explore", label: "Explore", icon: "search" },
+  { id: "orders", label: "Order Statuses", icon: "orders" },
   { id: "listings", label: "My Listings", icon: "list" },
   { id: "sharing", label: "My Sharing", icon: "share" },
   { id: "messages", label: "Messages", icon: "mail", badge: 3 },
@@ -41,45 +44,6 @@ const STATS = [
     showStar: true,
     icon: "star",
     iconBg: "bg-amber-50 text-amber-500",
-  },
-];
-
-const RECOMMENDED_ITEMS = [
-  {
-    id: 1,
-    title: "Sony Headphones",
-    priceLabel: "₹50/day",
-    isFree: false,
-    rating: "4.8",
-    reviews: 120,
-    cta: "Book Now",
-    location: "Block C Hostel",
-    owner: "Rohan Malhotra",
-    visual: "headphones",
-  },
-  {
-    id: 2,
-    title: "Casio Calculator",
-    priceLabel: "Free",
-    isFree: true,
-    rating: "4.7",
-    reviews: 98,
-    cta: "Borrow",
-    location: "Central Library",
-    owner: "Riya Verma",
-    visual: "calculator",
-  },
-  {
-    id: 3,
-    title: "Backpack",
-    priceLabel: "₹30/day",
-    isFree: false,
-    rating: "4.9",
-    reviews: 76,
-    cta: "Rent Now",
-    location: "Boys Hostel 2",
-    owner: "Siddharth Jain",
-    visual: "backpack",
   },
 ];
 
@@ -142,6 +106,12 @@ function NavIcon({ name, className = "h-[18px] w-[18px]" }) {
       return (
         <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        </svg>
+      );
+    case "orders":
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       );
     case "list":
@@ -282,42 +252,110 @@ export default function HomePage() {
   const [activeNav, setActiveNav] = useState("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [needModalOpen, setNeedModalOpen] = useState(false);
   const [needText, setNeedText] = useState("");
   const [needSubmitted, setNeedSubmitted] = useState(false);
+  const cartCount = getCart().length;
+
+  const [profile, setProfile] = useState(() => {
+    try {
+      const savedProfile = JSON.parse(localStorage.getItem("unishare_user_profile") || "{}");
+      const savedName = localStorage.getItem("unishare_user_name");
+      const savedEmail = localStorage.getItem("unishare_user_email");
+      return {
+        fullName: savedProfile.fullName || savedName || "Priya",
+        bio:
+          savedProfile.bio ||
+          "Add a short bio so other students know who they are lending to.",
+        email: savedProfile.email || savedEmail || "",
+        phone: savedProfile.phone || "",
+        university: savedProfile.university || "SGT University",
+        department: savedProfile.department || "",
+        academicYear: savedProfile.academicYear || "",
+        studentId: savedProfile.studentId || "",
+      };
+    } catch {
+      return {
+        fullName: "Priya",
+        bio: "Add a short bio so other students know who they are lending to.",
+        email: "",
+        phone: "",
+        university: "SGT University",
+        department: "",
+        academicYear: "",
+        studentId: "",
+      };
+    }
+  });
+
+  const [profileDraft, setProfileDraft] = useState(profile);
 
   const userName = useMemo(() => {
-    try {
-      const saved = localStorage.getItem("unishare_user_name");
-      if (saved && saved.trim()) return saved.trim().split(" ")[0];
-    } catch {
-      // Ignore storage access errors
-    }
-    return "Priya";
-  }, []);
+    const name = profile.fullName?.trim();
+    return name ? name.split(" ")[0] : "Priya";
+  }, [profile.fullName]);
+
+  const allItems = useMemo(() => getAllCatalogItems(), []);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return RECOMMENDED_ITEMS;
-    return RECOMMENDED_ITEMS.filter(
+    if (!q) return allItems.slice(0, 6);
+    return allItems.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
-        item.location.toLowerCase().includes(q) ||
+        (item.fullTitle && item.fullTitle.toLowerCase().includes(q)) ||
+        item.shortLocation.toLowerCase().includes(q) ||
         item.owner.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [allItems, searchQuery]);
+
+  const ITEMS_PER_PAGE = 3;
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredItems.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredItems, safePage]);
 
   const handleLogout = () => {
     try {
       localStorage.removeItem("unishare_user_name");
       localStorage.removeItem("unishare_user_email");
+      localStorage.removeItem("unishare_user_profile");
     } catch {
       // Ignore storage errors
     }
     navigate("/login");
+  };
+
+  const openProfileModal = () => {
+    setProfileDraft(profile);
+    setIsEditingProfile(false);
+    setProfileMenuOpen(false);
+    setProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = (e) => {
+    e.preventDefault();
+    const cleaned = {
+      ...profileDraft,
+      fullName: profileDraft.fullName.trim() || "Priya",
+      university: profileDraft.university.trim() || "SGT University",
+    };
+    setProfile(cleaned);
+    try {
+      localStorage.setItem("unishare_user_name", cleaned.fullName);
+      localStorage.setItem("unishare_user_email", cleaned.email);
+      localStorage.setItem("unishare_user_profile", JSON.stringify(cleaned));
+    } catch {
+      // Ignore storage errors
+    }
+    setIsEditingProfile(false);
   };
 
   const handleNeedSubmit = (e) => {
@@ -349,6 +387,15 @@ export default function HomePage() {
                 onClick={() => {
                   setActiveNav(item.id);
                   setMobileMenuOpen(false);
+                  if (item.id === "explore") {
+                    navigate("/explore");
+                  } else if (item.id === "orders") {
+                    navigate("/orders");
+                  } else if (item.id === "listings") {
+                    navigate("/my-listings");
+                  } else if (item.id === "profile") {
+                    openProfileModal();
+                  }
                 }}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   active
@@ -435,7 +482,10 @@ export default function HomePage() {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   placeholder="Search on UniShare..."
                   className="w-full rounded-xl border border-slate-200 bg-[#F5F7FB] py-2 pr-4 pl-10 text-sm text-slate-800 placeholder-slate-400 focus:border-[#1148A8] focus:bg-white focus:outline-none"
                 />
@@ -443,6 +493,20 @@ export default function HomePage() {
             </div>
 
             <div className="relative flex items-center gap-3">
+              {/* Cart button — visible only when at least 1 item is in cart */}
+              {cartCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/cart")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E9F0FF] px-3.5 py-2 text-xs font-bold text-[#1148A8] transition hover:bg-blue-100"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+                  </svg>
+                  Cart ({cartCount})
+                </button>
+              )}
+
               {/* Notification Bell */}
               <div className="relative">
                 <button
@@ -490,15 +554,15 @@ export default function HomePage() {
                 {profileMenuOpen && (
                   <div className="absolute right-0 z-30 mt-2 w-48 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                     <div className="border-b border-slate-100 px-3 py-2">
-                      <p className="text-xs font-bold text-slate-900">{userName}</p>
+                      <p className="text-xs font-bold text-slate-900">{profile.fullName}</p>
                       <p className="text-[11px] text-emerald-600">Verified Student</p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate("/")}
+                      onClick={openProfileModal}
                       className="mt-1 w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      View Landing Page
+                      View Profile
                     </button>
                     <button
                       type="button"
@@ -569,7 +633,7 @@ export default function HomePage() {
                   <h2 className="text-base font-bold text-slate-900">Recommended for You</h2>
                   <button
                     type="button"
-                    onClick={() => setActiveNav("explore")}
+                    onClick={() => navigate("/explore")}
                     className="text-xs font-semibold text-[#1148A8] hover:underline"
                   >
                     See all →
@@ -577,13 +641,32 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-3.5 grid gap-4 sm:grid-cols-3">
-                  {filteredItems.map((item) => (
+                  {paginatedItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                      onClick={() => navigate(`/items/${item.id}`)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          navigate(`/items/${item.id}`);
+                        }
+                      }}
+                      className="flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#1148A8]/40 hover:shadow-md"
                     >
                       <div>
-                        <ProductIllustration type={item.visual} />
+                        {item.imageUrl ? (
+                          <div className="h-36 w-full overflow-hidden rounded-xl bg-slate-100">
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <ProductIllustration type={item.visual} />
+                        )}
                         <h3 className="mt-3 text-sm font-bold text-slate-900">{item.title}</h3>
                         <p className="mt-0.5 text-xs font-bold text-emerald-600">
                           {item.priceLabel}
@@ -597,7 +680,10 @@ export default function HomePage() {
 
                       <button
                         type="button"
-                        onClick={() => setSelectedItem(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/items/${item.id}`);
+                        }}
                         className="mt-3.5 w-full rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-[#1148A8] transition hover:border-[#1148A8] hover:bg-blue-50"
                       >
                         {item.cta}
@@ -610,6 +696,47 @@ export default function HomePage() {
                     </div>
                   )}
                 </div>
+
+                {totalPages > 1 && (
+                  <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs">
+                    <span className="font-medium text-slate-500">
+                      Page {safePage} of {totalPages}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={`h-7 min-w-7 rounded-lg px-2 font-bold transition ${
+                            safePage === pageNum
+                              ? "bg-[#1148A8] text-white"
+                              : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Right: Upcoming Returns + Post a Need Request */}
@@ -619,7 +746,7 @@ export default function HomePage() {
                     <h2 className="text-base font-bold text-slate-900">Upcoming Returns</h2>
                     <button
                       type="button"
-                      onClick={() => setActiveNav("sharing")}
+                      onClick={() => navigate("/orders")}
                       className="text-xs font-semibold text-[#1148A8] hover:underline"
                     >
                       See all →
@@ -683,56 +810,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Item Action Modal */}
-      {selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-semibold text-[#1148A8]">{selectedItem.location}</p>
-                <h3 className="mt-1 text-lg font-bold text-slate-900">{selectedItem.title}</h3>
-                <p className="text-xs text-slate-500">Owner: {selectedItem.owner}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Campus Rate</span>
-                <span className="font-bold text-emerald-600">{selectedItem.priceLabel}</span>
-              </div>
-              <div className="mt-1.5 flex justify-between">
-                <span className="text-slate-500">Protection</span>
-                <span className="font-semibold text-slate-800">4-Digit PIN + Photo Proof</span>
-              </div>
-            </div>
-
-            <div className="mt-5 flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                className="flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                className="flex-1 rounded-xl bg-[#1148A8] py-2.5 text-xs font-semibold text-white hover:bg-[#0d3c8f]"
-              >
-                Confirm {selectedItem.cta}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Need Request Modal */}
       {needModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
@@ -773,6 +850,245 @@ export default function HomePage() {
                 </button>
               )}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* My Profile Modal */}
+      {profileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+            {/* Blue Gradient Header */}
+            <div className="relative bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#4338CA] px-6 pt-5 pb-10 text-white">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold tracking-wider text-blue-100 uppercase">
+                  My Profile
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileModalOpen(false);
+                    setIsEditingProfile(false);
+                  }}
+                  className="rounded-lg p-1 text-white/80 hover:bg-white/10 hover:text-white"
+                  aria-label="Close profile"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Avatar + Name Header */}
+            <div className="relative z-10 px-6">
+              <div className="-mt-8 flex items-start gap-3.5">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-white bg-[#1D4ED8] text-2xl font-extrabold text-white shadow-md">
+                  {(profile.fullName || "U").slice(0, 1).toUpperCase()}
+                </div>
+                <div className="min-w-0 pt-10">
+                  <h3 className="truncate text-lg font-extrabold text-slate-900">
+                    {profile.fullName}
+                  </h3>
+                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    ✓ Verified Student
+                  </span>
+                </div>
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">{profile.bio}</p>
+
+              {/* Mini Stats Strip */}
+              <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-center">
+                <div>
+                  <p className="text-base font-extrabold text-slate-900">
+                    5.0 <span className="text-amber-400">★</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500">Rating</p>
+                </div>
+                <div className="border-x border-slate-200/80">
+                  <p className="text-base font-extrabold text-slate-900">0</p>
+                  <p className="text-[11px] text-slate-500">Completed</p>
+                </div>
+                <div>
+                  <p className="text-base font-extrabold text-slate-900">100%</p>
+                  <p className="text-[11px] text-slate-500">On-time</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Scrollable Details or Edit Form */}
+            {isEditingProfile ? (
+              <form onSubmit={handleSaveProfile}>
+                <div className="mt-4 max-h-64 space-y-3 overflow-y-auto px-6 pb-4 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-600">Full Name</label>
+                    <input
+                      type="text"
+                      value={profileDraft.fullName}
+                      onChange={(e) =>
+                        setProfileDraft((p) => ({ ...p, fullName: e.target.value }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-600">Short Bio</label>
+                    <input
+                      type="text"
+                      value={profileDraft.bio}
+                      onChange={(e) => setProfileDraft((p) => ({ ...p, bio: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-slate-600">Phone</label>
+                      <input
+                        type="text"
+                        value={profileDraft.phone}
+                        onChange={(e) =>
+                          setProfileDraft((p) => ({ ...p, phone: e.target.value }))
+                        }
+                        placeholder="+91 98..."
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-600">Academic Year</label>
+                      <input
+                        type="text"
+                        value={profileDraft.academicYear}
+                        onChange={(e) =>
+                          setProfileDraft((p) => ({ ...p, academicYear: e.target.value }))
+                        }
+                        placeholder="3rd Year"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-slate-600">Department</label>
+                      <input
+                        type="text"
+                        value={profileDraft.department}
+                        onChange={(e) =>
+                          setProfileDraft((p) => ({ ...p, department: e.target.value }))
+                        }
+                        placeholder="B.Tech CSE"
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-600">Student ID</label>
+                      <input
+                        type="text"
+                        value={profileDraft.studentId}
+                        onChange={(e) =>
+                          setProfileDraft((p) => ({ ...p, studentId: e.target.value }))
+                        }
+                        placeholder="SGT2024..."
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-slate-800 focus:border-[#1148A8] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 border-t border-slate-100 px-6 py-4">
+                  <button
+                    type="submit"
+                    className="flex-1 rounded-xl bg-[#1148A8] py-2.5 text-xs font-bold text-white hover:bg-[#0d3c8f]"
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProfile(false)}
+                    className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="mt-4 max-h-60 overflow-y-auto px-6 pb-4">
+                  <div className="divide-y divide-slate-100 text-xs">
+                    {[
+                      { label: "Email", value: profile.email || "—" },
+                      { label: "Phone", value: profile.phone || "—" },
+                      { label: "University", value: profile.university || "SGT University" },
+                      { label: "Department", value: profile.department || "—" },
+                      { label: "Academic year", value: profile.academicYear || "—" },
+                      { label: "Student ID", value: profile.studentId || "—" },
+                      { label: "Member since", value: "December 2026" },
+                    ].map((row) => (
+                      <div key={row.label} className="flex items-center justify-between py-2.5">
+                        <span className="text-slate-500">{row.label}</span>
+                        <span className="font-semibold text-slate-900">{row.value}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4">
+                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                      Verification
+                    </p>
+                    <div className="mt-2 space-y-2 text-xs">
+                      <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                        <span className="font-medium text-slate-700">Email address</span>
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                          ✓ Verified
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                        <span className="font-medium text-slate-700">Phone number</span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            profile.phone
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {profile.phone ? "✓ Verified" : "Pending"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                        <span className="font-medium text-slate-700">University ID card</span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            profile.studentId
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {profile.studentId ? "✓ Submitted" : "Upload pending"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 border-t border-slate-100 px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileDraft(profile);
+                      setIsEditingProfile(true);
+                    }}
+                    className="flex-1 rounded-xl bg-[#1148A8] py-2.5 text-xs font-bold text-white hover:bg-[#0d3c8f]"
+                  >
+                    Edit Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="rounded-xl border border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                  >
+                    Log Out
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
