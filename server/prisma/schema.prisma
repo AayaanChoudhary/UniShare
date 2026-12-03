@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PricingType {
+  HOURLY
+  DAILY
+}
+
+enum BookingStatus {
+  REQUESTED
+  APPROVED
+  ACTIVE
+  RETURNED
+  OVERDUE
+  CANCELLED
+  DISPUTED
+}
+
+enum ExtensionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MatchStatus {
+  UNMATCHED
+  PARTIAL
+  COMPLETE
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  fullName           String
+  email              String             @unique
+  phone              String             @unique
+  passwordHash       String
+  role               Role               @default(STUDENT)
+  university         String             @default("SGT University")
+  department         String?
+  academicYear       String?
+  bio                String?
+  avatarUrl          String?
+  universityIdUrl    String?
+  emailVerified      Boolean            @default(false)
+  phoneVerified      Boolean            @default(false)
+  verificationStatus VerificationStatus @default(PENDING)
+  isSuspended        Boolean            @default(false)
+  avgRating          Float              @default(5.0)
+  completedCount     Int                @default(0)
+  onTimeReturnRate   Float              @default(100.0)
+  createdAt          DateTime           @default(now())
+
+  itemsOwned         Item[]
+  bookingsAsBorrower Booking[]          @relation("BorrowerBookings")
+  bookingsAsLender   Booking[]          @relation("LenderBookings")
+  needRequests       NeedRequest[]
+  reviewsGiven       Review[]           @relation("ReviewsGiven")
+  reviewsReceived    Review[]           @relation("ReviewsReceived")
+  notifications      Notification[]
+  auditLogs          AdminAuditLog[]
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  target    String   // email or phone
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Item {
+  id              String      @id @default(uuid())
+  ownerId         String
+  owner           User        @relation(fields: [ownerId], references: [id])
+  title           String
+  description     String
+  category        String
+  condition       String
+  images          String[]
+  pricingType     PricingType @default(DAILY)
+  price           Float       @default(0) // 0 for FREE borrowing
+  securityDeposit Float       @default(0)
+  pickupLocation  String
+  isActive        Boolean     @default(true)
+  reportCount     Int         @default(0)
+  createdAt       DateTime    @default(now())
+
+  bookings        Booking[]
+}
+
+model Booking {
+  id                String             @id @default(uuid())
+  itemId            String
+  item              Item               @relation(fields: [itemId], references: [id])
+  borrowerId        String
+  borrower          User               @relation("BorrowerBookings", fields: [borrowerId], references: [id])
+  lenderId          String
+  lender            User               @relation("LenderBookings", fields: [lenderId], references: [id])
+  startTime         DateTime
+  endTime           DateTime           // Max 48h default
+  totalAmount       Float
+  depositAmount     Float
+  status            BookingStatus      @default(REQUESTED)
+  pickupPin         String
+  returnPin         String
+  beforePhotos      String[]
+  afterPhotos       String[]
+  aiConditionReport String?
+  reminder2hSent    Boolean            @default(false)
+  reminder30mSent   Boolean            @default(false)
+  escalated24h      Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+
+  extensions        ExtensionRequest[]
+  dispute           Dispute?
+  reviews           Review[]
+  messages          Message[]
+}
+
+model ExtensionRequest {
+  id               String          @id @default(uuid())
+  bookingId        String
+  booking          Booking         @relation(fields: [bookingId], references: [id])
+  requestedEndTime DateTime
+  extraCharge      Float
+  status           ExtensionStatus @default(PENDING)
+  createdAt        DateTime        @default(now())
+}
+
+model NeedRequest {
+  id          String            @id @default(uuid())
+  requesterId String
+  requester   User              @relation(fields: [requesterId], references: [id])
+  rawPrompt   String
+  maxBudget   Float?
+  neededBy    DateTime
+  matchStatus MatchStatus       @default(UNMATCHED)
+  createdAt   DateTime          @default(now())
+
+  items       NeedRequestItem[]
+}
+
+model NeedRequestItem {
+  id            String      @id @default(uuid())
+  needRequestId String
+  needRequest   NeedRequest @relation(fields: [needRequestId], references: [id])
+  itemName      String
+  quantity      Int         @default(1)
+  matchedItemId String?
+  bookingId     String?
+}
+
+model Dispute {
+  id                String        @id @default(uuid())
+  bookingId         String        @unique
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  raisedById        String
+  issueType         String        // DAMAGED, LOST, NOT_RETURNED
+  description       String
+  evidenceUrls      String[]
+  status            DisputeStatus @default(OPEN)
+  resolutionNotes   String?
+  compensationAmt   Float?
+  createdAt         DateTime      @default(now())
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id])
+  reviewerId   String
+  reviewer     User     @relation("ReviewsGiven", fields: [reviewerId], references: [id])
+  targetUserId String
+  targetUser   User     @relation("ReviewsReceived", fields: [targetUserId], references: [id])
+  rating       Int
+  comment      String
+  createdAt    DateTime @default(now())
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  senderId  String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  createdAt  DateTime @default(now())
+}
