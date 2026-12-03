@@ -50,6 +50,11 @@ enum DisputeStatus {
   RESOLVED
 }
 
+enum OtpPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
 model User {
   id                 String             @id @default(uuid())
   fullName           String
@@ -60,6 +65,7 @@ model User {
   university         String             @default("SGT University")
   department         String?
   academicYear       String?
+  studentId          String?
   bio                String?
   avatarUrl          String?
   universityIdUrl    String?
@@ -83,11 +89,17 @@ model User {
 }
 
 model OtpCode {
-  id        String   @id @default(uuid())
-  target    String   // email or phone
-  code      String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id          String     @id @default(uuid())
+  target      String     // email
+  purpose     OtpPurpose @default(EMAIL_VERIFY)
+  codeHash    String
+  attempts    Int        @default(0)
+  resendAfter DateTime
+  expiresAt   DateTime
+  createdAt   DateTime   @default(now())
+
+  @@unique([target, purpose])
+  @@index([target, purpose])
 }
 
 model Item {
