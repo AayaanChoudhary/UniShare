@@ -55,6 +55,16 @@ enum OtpPurpose {
   PASSWORD_RESET
 }
 
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
 model User {
   id                 String             @id @default(uuid())
   fullName           String
@@ -69,6 +79,9 @@ model User {
   bio                String?
   avatarUrl          String?
   universityIdUrl    String?
+  idRejectionReason  String?
+  aiTrustSummary     String?
+  notificationPrefs  Json?
   emailVerified      Boolean            @default(false)
   phoneVerified      Boolean            @default(false)
   verificationStatus VerificationStatus @default(PENDING)
@@ -111,11 +124,15 @@ model Item {
   category        String
   condition       String
   images          String[]
+  tags            String[]    @default([])
+  aiSummary       String?
   pricingType     PricingType @default(DAILY)
-  price           Float       @default(0) // 0 for FREE borrowing
+  price           Float       @default(10)
   securityDeposit Float       @default(0)
   pickupLocation  String
   isActive        Boolean     @default(true)
+  isArchived      Boolean     @default(false)
+  moderationNote  String?
   reportCount     Int         @default(0)
   createdAt       DateTime    @default(now())
 
@@ -123,32 +140,39 @@ model Item {
 }
 
 model Booking {
-  id                String             @id @default(uuid())
-  itemId            String
-  item              Item               @relation(fields: [itemId], references: [id])
-  borrowerId        String
-  borrower          User               @relation("BorrowerBookings", fields: [borrowerId], references: [id])
-  lenderId          String
-  lender            User               @relation("LenderBookings", fields: [lenderId], references: [id])
-  startTime         DateTime
-  endTime           DateTime           // Max 48h default
-  totalAmount       Float
-  depositAmount     Float
-  status            BookingStatus      @default(REQUESTED)
-  pickupPin         String
-  returnPin         String
-  beforePhotos      String[]
-  afterPhotos       String[]
-  aiConditionReport String?
-  reminder2hSent    Boolean            @default(false)
-  reminder30mSent   Boolean            @default(false)
-  escalated24h      Boolean            @default(false)
-  createdAt         DateTime           @default(now())
+  id                   String             @id @default(uuid())
+  itemId               String
+  item                 Item               @relation(fields: [itemId], references: [id])
+  borrowerId           String
+  borrower             User               @relation("BorrowerBookings", fields: [borrowerId], references: [id])
+  lenderId             String
+  lender               User               @relation("LenderBookings", fields: [lenderId], references: [id])
+  startTime            DateTime
+  endTime              DateTime           // Max 48h default
+  durationHours        Int                @default(24)
+  rentalAmount         Float              @default(0)
+  commissionAmount     Float              @default(0)
+  totalAmount          Float
+  depositAmount        Float
+  status               BookingStatus      @default(REQUESTED)
+  statusReason         String?
+  pickupPin            String
+  returnPin            String
+  beforePhotos         String[]
+  afterPhotos          String[]
+  pickupConditionNotes String?
+  returnConditionNotes String?
+  aiConditionReport    String?
+  actualReturnedAt     DateTime?
+  reminder2hSent       Boolean            @default(false)
+  reminder30mSent      Boolean            @default(false)
+  escalated24h         Boolean            @default(false)
+  createdAt            DateTime           @default(now())
 
-  extensions        ExtensionRequest[]
-  dispute           Dispute?
-  reviews           Review[]
-  messages          Message[]
+  extensions           ExtensionRequest[]
+  dispute              Dispute?
+  reviews              Review[]
+  messages             Message[]
 }
 
 model ExtensionRequest {
@@ -162,16 +186,19 @@ model ExtensionRequest {
 }
 
 model NeedRequest {
-  id          String            @id @default(uuid())
-  requesterId String
-  requester   User              @relation(fields: [requesterId], references: [id])
-  rawPrompt   String
-  maxBudget   Float?
-  neededBy    DateTime
-  matchStatus MatchStatus       @default(UNMATCHED)
-  createdAt   DateTime          @default(now())
+  id              String            @id @default(uuid())
+  requesterId     String
+  requester       User              @relation(fields: [requesterId], references: [id])
+  rawPrompt       String
+  maxBudget       Float?
+  neededBy        DateTime
+  category        String?
+  aiParsedSummary String?
+  parsedByAi      Boolean           @default(false)
+  matchStatus     MatchStatus       @default(UNMATCHED)
+  createdAt       DateTime          @default(now())
 
-  items       NeedRequestItem[]
+  items           NeedRequestItem[]
 }
 
 model NeedRequestItem {
@@ -179,23 +206,28 @@ model NeedRequestItem {
   needRequestId String
   needRequest   NeedRequest @relation(fields: [needRequestId], references: [id])
   itemName      String
+  category      String?
   quantity      Int         @default(1)
   matchedItemId String?
+  matchScore    Float?
+  matchReason   String?
   bookingId     String?
 }
 
 model Dispute {
-  id                String        @id @default(uuid())
-  bookingId         String        @unique
-  booking           Booking       @relation(fields: [bookingId], references: [id])
-  raisedById        String
-  issueType         String        // DAMAGED, LOST, NOT_RETURNED
-  description       String
-  evidenceUrls      String[]
-  status            DisputeStatus @default(OPEN)
-  resolutionNotes   String?
-  compensationAmt   Float?
-  createdAt         DateTime      @default(now())
+  id              String        @id @default(uuid())
+  bookingId       String        @unique
+  booking         Booking       @relation(fields: [bookingId], references: [id])
+  raisedById      String
+  issueType       String        // DAMAGED, LOST, NOT_RETURNED
+  description     String
+  textEvidence    String?
+  evidenceUrls    String[]
+  aiAnalysis      String?
+  status          DisputeStatus @default(OPEN)
+  resolutionNotes String?
+  compensationAmt Float?
+  createdAt       DateTime      @default(now())
 }
 
 model Review {
@@ -209,6 +241,8 @@ model Review {
   rating       Int
   comment      String
   createdAt    DateTime @default(now())
+
+  @@unique([bookingId, reviewerId])
 }
 
 model Message {
@@ -217,6 +251,7 @@ model Message {
   booking   Booking  @relation(fields: [bookingId], references: [id])
   senderId  String
   content   String
+  isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 }
 
@@ -226,6 +261,8 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id])
   title     String
   body      String
+  type      String?
+  link      String?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 }
@@ -237,5 +274,6 @@ model AdminAuditLog {
   action     String
   targetType String
   targetId   String
+  details    String?
   createdAt  DateTime @default(now())
 }

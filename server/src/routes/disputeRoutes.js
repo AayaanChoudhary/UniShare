@@ -1,16 +1,20 @@
 import express from "express";
+import {
+    createDispute,
+    listDisputes,
+    listUserReviews,
+    submitReview,
+} from "../controllers/disputeController.js";
 import { protect } from "../middleware/auth.js";
+import { uploadEvidencePhotos } from "../middleware/upload.js";
 
 const router = express.Router();
 
-const notImplemented = (name) => (_req, res) => {
-    res.status(501).json({ message: `${name} endpoint is not implemented yet.` });
-};
-
 router.use(protect);
 
-router.get("/", notImplemented("List disputes"));
-router.post("/", notImplemented("Create dispute"));
-router.post("/reviews", notImplemented("Submit review"));
+router.get("/", listDisputes);
+router.post("/", uploadEvidencePhotos.array("photos", 4), createDispute);
+router.post("/reviews", submitReview);
+router.get("/reviews/:userId", listUserReviews);
 
 export default router;

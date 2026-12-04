@@ -1,18 +1,44 @@
 import express from "express";
+import {
+    approveBooking,
+    cancelBooking,
+    confirmPickup,
+    confirmReturn,
+    createBatchBookings,
+    createBooking,
+    declineBooking,
+    getBooking,
+    listBookings,
+    requestExtension,
+    respondExtension,
+} from "../controllers/bookingController.js";
 import { protect, requireVerifiedStudent } from "../middleware/auth.js";
+import { uploadEvidencePhotos } from "../middleware/upload.js";
 
 const router = express.Router();
 
-const notImplemented = (name) => (_req, res) => {
-    res.status(501).json({ message: `${name} endpoint is not implemented yet.` });
-};
-
 router.use(protect);
 
-router.get("/", notImplemented("List bookings"));
-router.post("/", requireVerifiedStudent, notImplemented("Create booking"));
-router.patch("/:id/approve", requireVerifiedStudent, notImplemented("Approve booking"));
-router.patch("/:id/pickup", requireVerifiedStudent, notImplemented("Confirm pickup"));
-router.patch("/:id/return", requireVerifiedStudent, notImplemented("Confirm return"));
+router.get("/", listBookings);
+router.get("/:id", getBooking);
+router.post("/", requireVerifiedStudent, createBooking);
+router.post("/batch", requireVerifiedStudent, createBatchBookings);
+router.patch("/:id/approve", requireVerifiedStudent, approveBooking);
+router.patch("/:id/decline", requireVerifiedStudent, declineBooking);
+router.patch("/:id/cancel", cancelBooking);
+router.patch(
+    "/:id/pickup",
+    requireVerifiedStudent,
+    uploadEvidencePhotos.array("photos", 4),
+    confirmPickup
+);
+router.patch(
+    "/:id/return",
+    requireVerifiedStudent,
+    uploadEvidencePhotos.array("photos", 4),
+    confirmReturn
+);
+router.post("/:id/extensions", requireVerifiedStudent, requestExtension);
+router.patch("/:id/extensions/:extId", requireVerifiedStudent, respondExtension);
 
 export default router;

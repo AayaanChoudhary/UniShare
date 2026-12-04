@@ -1,16 +1,40 @@
 import express from "express";
 import { protect, requireVerifiedStudent } from "../middleware/auth.js";
+import { uploadSingleMemoryOrDisk } from "../middleware/upload.js";
+import {
+    analyzeDisputeAdmin,
+    assistantChat,
+    createNeedRequest,
+    fulfillNeedItem,
+    getChatSuggestions,
+    getDemandRadar,
+    getTrustSummary,
+    listingAssist,
+    listNeeds,
+    rematchNeedRequest,
+    smartSearch,
+} from "../controllers/aiNeedController.js";
 
 const router = express.Router();
 
-const notImplemented = (name) => (_req, res) => {
-    res.status(501).json({ message: `${name} endpoint is not implemented yet.` });
-};
-
 router.use(protect);
 
-router.get("/needs", notImplemented("List need requests"));
-router.post("/needs", requireVerifiedStudent, notImplemented("Create AI need request"));
-router.post("/listing-assist", requireVerifiedStudent, notImplemented("AI listing assist"));
+router.get("/needs", listNeeds);
+router.post("/needs", requireVerifiedStudent, createNeedRequest);
+router.post("/needs/:id/rematch", requireVerifiedStudent, rematchNeedRequest);
+router.post("/needs/:id/fulfill-link", requireVerifiedStudent, fulfillNeedItem);
+
+router.post(
+    "/listing-assist",
+    requireVerifiedStudent,
+    uploadSingleMemoryOrDisk.single("photo"),
+    listingAssist
+);
+router.post("/smart-search", smartSearch);
+router.post("/assistant", assistantChat);
+router.get("/demand-radar", getDemandRadar);
+router.post("/chat-suggest", getChatSuggestions);
+router.get("/trust-summary/:userId", getTrustSummary);
+router.post("/dispute-analyze/:disputeId", ...analyzeDisputeAdmin);
 
 export default router;

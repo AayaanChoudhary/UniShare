@@ -109,7 +109,7 @@ const WORKFLOW_STEPS = {
     {
       step: "STEP 01",
       title: "Snap 1 Photo to List in Seconds",
-      desc: "Upload one photo of your DSLR, calculator, or lab kit—Gemini AI auto-fills specs, condition baseline, and fair SGT rate.",
+      desc: "Upload one photo of your DSLR, calculator, or lab kit—UniAi auto-fills specs, condition baseline, and fair SGT rate.",
       accent: "bg-blue-50 text-blue-600 border-blue-100",
       icon: "sparkle",
     },
@@ -123,7 +123,7 @@ const WORKFLOW_STEPS = {
     {
       step: "STEP 03",
       title: "AI Return Diff & Instant Payout",
-      desc: "Gemini compares return photos against pickup proof before your Return PIN closes the rental—zero false disputes.",
+      desc: "UniAi compares return photos against pickup proof before your Return PIN closes the rental—zero false disputes.",
       accent: "bg-emerald-50 text-emerald-600 border-emerald-100",
       icon: "shield",
     },
@@ -147,7 +147,7 @@ const DEMAND_RADAR = [
   },
   {
     title: "Engineering Drafters & Lab Coats",
-    meta: "49 Requests • High Free-Borrow Rate",
+    meta: "49 Requests • High Campus Demand",
     progress: 64,
     barColor: "bg-blue-600",
     textColor: "text-blue-600",
@@ -209,38 +209,38 @@ export default function LandingPage({ onNavigate }) {
               U
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-lg font-extrabold tracking-tight text-slate-900">
                   uni<span className="text-indigo-600">Share</span>
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <span className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 sm:inline-flex">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   SGT University Edition
                 </span>
               </div>
-              <p className="text-[11px] font-medium text-slate-500">
+              <p className="hidden text-[11px] font-medium text-slate-500 sm:block">
                 Peer-to-Peer Campus Sharing • Gurugram
               </p>
             </div>
           </a>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => navigateTo("/auth")}
-              className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:inline-flex"
+              className="rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 sm:px-3 sm:text-sm"
             >
               Log In
             </button>
             <button
               type="button"
               onClick={() => navigateTo("/auth")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 sm:px-4 sm:text-sm"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
               </svg>
-              Verify Student ID
+              <span>Verify ID</span>
             </button>
           </div>
         </div>
@@ -255,7 +255,7 @@ export default function LandingPage({ onNavigate }) {
               Verified SGT Campus Network • Student-to-Student Only
             </div>
 
-            <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-slate-900 sm:text-3xl lg:text-[34px] lg:leading-[1.3]">
+            <h1 className="text-xl leading-snug font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-[34px] lg:leading-[1.3]">
               Why buy a ₹35,000 DSLR, scientific calculator, or lab coat for a 2-day exam or SGT Fest? Rent at{" "}
               <span className="text-indigo-600">affordable daily rates</span> from verified SGT peers right in your hostel or department—with zero refundable deposit.
             </h1>
@@ -498,7 +498,7 @@ export default function LandingPage({ onNavigate }) {
               5-Layer Trust, Safety &amp; Zero-Dispute Architecture
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-300 sm:text-base">
-              Every transaction on uniShare is protected by closed-campus verification, cryptographic PIN handshakes, and Gemini AI visual condition proof.
+              Every transaction on uniShare is protected by closed-campus verification, cryptographic PIN handshakes, and UniAi visual condition proof.
             </p>
           </div>
 
@@ -532,10 +532,10 @@ export default function LandingPage({ onNavigate }) {
                 Layer 03
               </span>
               <h3 className="mt-2 text-lg font-bold">
-                Gemini AI Before/After Visual Diff
+                UniAi Before/After Visual Diff
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                Google Gemini Vision automatically compares pickup and return photos to detect any new scratches, dents, or missing accessories and generates an objective condition report.
+                UniAi Vision automatically compares pickup and return photos to detect any new scratches, dents, or missing accessories and generates an objective condition report.
               </p>
             </div>
 
@@ -789,12 +789,12 @@ export default function LandingPage({ onNavigate }) {
         </div>
       )}
 
-      {/* Floating Ask Gemini Button */}
-      <div className="fixed right-5 bottom-5 z-40 flex flex-col items-end gap-2">
+      {/* Floating Ask UniAi Button */}
+      <div className="fixed right-3 bottom-3 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 sm:right-5 sm:bottom-5">
         {geminiOpen && (
-          <div className="w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-slate-900">✨ uniShare Gemini Assistant</p>
+              <p className="text-xs font-bold text-slate-900">✨ UniAi Assistant</p>
               <button
                 type="button"
                 onClick={() => setGeminiOpen(false)}
@@ -804,7 +804,7 @@ export default function LandingPage({ onNavigate }) {
               </button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Looking for multiple items for an exam or SGT Fest? Try our AI Multi-Item Matcher to bundle verified campus listings within your budget.
+              Looking for multiple items for an exam or SGT Fest? Try our UniAi Multi-Item Matcher to bundle verified campus listings within your budget.
             </p>
             <button
               type="button"
@@ -814,7 +814,7 @@ export default function LandingPage({ onNavigate }) {
               }}
               className="mt-3 w-full rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
-              Open AI Need Matcher →
+              Open UniAi Need Matcher →
             </button>
           </div>
         )}
@@ -825,7 +825,7 @@ export default function LandingPage({ onNavigate }) {
           className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:bg-slate-800"
         >
           <span className="text-amber-300">✦</span>
-          Ask Gemini
+          Ask UniAi
         </button>
       </div>
     </div>
